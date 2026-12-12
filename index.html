@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17172b">
+<title>라이어 게임</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#17172b,#29234b);color:#fff;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;padding:22px 14px}
+main{max-width:520px;margin:auto}.panel{background:#ffffff12;border:1px solid #ffffff25;border-radius:22px;padding:20px;box-shadow:0 14px 40px #0003}
+h1{margin:0 0 6px;font-size:28px}.sub{color:#c9c5df;margin:0 0 20px;font-size:14px}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff35;background:#ffffff12;color:white;font-size:16px;margin:6px 0}
+button{width:100%;border:0;border-radius:13px;padding:14px;font-size:16px;font-weight:700;margin-top:10px;cursor:pointer;background:#a78bfa;color:#171326}
+button.secondary{background:#ffffff18;color:white;border:1px solid #ffffff30}
+button:disabled{opacity:.4}.player{border:1px solid #ffffff25;border-radius:16px;padding:14px;margin:12px 0;background:#ffffff09}
+.player strong{display:block;margin-bottom:8px}.role{font-size:26px;font-weight:800;text-align:center;padding:10px;color:#86efac}.role.liar{color:#fda4af}
+.note{font-size:12px;color:#c9c5df;text-align:center;margin-top:15px}.hidden{display:none}.count{font-size:12px;color:#c9c5df;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<main><section class="panel">
+<h1>🕵️ 라이어 게임</h1>
+<p class="sub">3명이서 즐기는 랜덤 제시어 게임</p>
+<div id="setup">
+<label>참가자 이름</label>
+<input id="p1" value="1번" maxlength="16">
+<input id="p2" value="2번" maxlength="16">
+<input id="p3" value="3번" maxlength="16">
+<button id="start">🎲 새 게임 시작</button>
+</div>
+<div id="play" class="hidden">
+<div id="players"></div>
+<button class="secondary" id="next">다음 판 준비</button>
+<div class="count" id="count"></div>
+</div>
+<p class="note">각자 자기 이름의 버튼만 눌러 역할을 확인하고, 확인 후 다시 가려 주세요.</p>
+</section></main>
+<script>
+const words = [...new Set(("사과 배 복숭아 딸기 망고 파인애플 감자 고구마 당근 브로콜리 김치 불고기 갈비탕 순대 김밥 떡볶이 마카롱 붕어빵 팥빙수 샌드위치 문어 고래 돌고래 펭귄 기린 코끼리 악어 하마 독수리 부엉이 앵무새 카멜레온 거북이 다람쥐 고슴도치 수달 여우 늑대 판다 캥거루 책상 의자 침대 소파 냉장고 세탁기 청소기 전자레인지 선풍기 가습기 시계 거울 우산 가방 지갑 안경 연필 지우개 볼펜 공책 자전거 오토바이 자동차 기차 잠수함 헬리콥터 우주선 택시 소방차 구급차 학교 병원 도서관 박물관 미술관 공항 기차역 수영장 동물원 놀이공원 백화점 편의점 경찰서 소방서 법원 감옥 사막 정글 폭포 화산 동굴 빙하 섬 호수 바다 무지개 번개 태풍 눈사람 축구 농구 야구 배구 탁구 배드민턴 테니스 수영 양궁 태권도 유도 스케이트 볼링 골프 마술사 요리사 소방관 경찰관 과학자 우주비행사 화가 가수 배우 작가 판사 의사 간호사 건축가 미용사 피아노 기타 바이올린 드럼 플루트 트럼펫 하모니카 아코디언 로봇 컴퓨터 키보드 마우스 카메라 망원경 현미경 게임기 텔레비전 스피커 마이크 우주 행성 태양 달 별자리 혜성 운석 은하수 로켓 인공위성 성곽 궁전 성당 사찰 다리 터널 등대 풍차 피라미드 미로 왕관 보물상자 열쇠 나침반 모래시계 돋보기 주사위 체스 장기 바둑 퍼즐 비눗방울 연 팽이 요요 눈사태 지진 가뭄 안개 서리 이슬 산호 진주 다이아몬드 수정 호박 화석 대나무 선인장 해바라기 장미 튤립 민들레 은행나무 소나무 단풍나무 라벤더 백합 수선화").split(" "))];
+let used = new Set(), roles = [], names = [];
+const setup = document.getElementById('setup'), play = document.getElementById('play');
+function newGame(){
+ names=[1,2,3].map(n=>document.getElementById('p'+n).value.trim()||n+'번');
+ let pool=words.filter(w=>!used.has(w)); if(!pool.length){used.clear();pool=[...words]}
+ const word=pool[Math.floor(Math.random()*pool.length)]; used.add(word);
+ const liar=Math.floor(Math.random()*3);
+ roles=names.map((name,i)=>({name,role:i===liar?'라이어':word,shown:false}));
+ setup.classList.add('hidden');play.classList.remove('hidden');render();
+}
+function render(){
+ const holder=document.getElementById('players');holder.innerHTML='';
+ roles.forEach((r,i)=>{
+  const card=document.createElement('div');card.className='player';
+  const title=document.createElement('strong');title.textContent=r.name;card.appendChild(title);
+  if(r.shown){const val=document.createElement('div');val.className='role'+(r.role==='라이어'?' liar':'');val.textContent=r.role;card.appendChild(val)}
+  const b=document.createElement('button');b.className='secondary';b.textContent=r.shown?'🔒 역할 가리기':'👁️ 내 역할 확인하기';b.onclick=()=>{r.shown=!r.shown;render()};card.appendChild(b);holder.appendChild(card);
+ });
+ document.getElementById('count').textContent=`사용한 제시어 ${used.size}개 / ${words.length}개 · 같은 단어는 모두 사용한 뒤 다시 나와요.`;
+}
+document.getElementById('start').onclick=newGame;
+document.getElementById('next').onclick=()=>{roles=[];play.classList.add('hidden');setup.classList.remove('hidden')};
+</script>
+</body></html>
